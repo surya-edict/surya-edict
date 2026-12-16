@@ -108,24 +108,17 @@ const BUCKETS = 28;
 function pct(x) { return (x * 100).toFixed(2) + "%"; }
 
 function animationCss(kind) {
+  // Squares pulse in brightness in a wave across the card. Content never fades,
+  // shrinks or moves, so the finished card is visible at every moment.
   let css = "";
   for (let b = 0; b < BUCKETS; b++) {
     const t = BUCKETS === 1 ? 0 : b / (BUCKETS - 1);
-    const s = BUILD_START + t * (BUILD_END - BUILD_START);
-    const e = s + 0.035;
-    const c = CLEAR_START + t * 0.03;
-    const hidden = kind === "drop"
-      ? "opacity:0;transform:translateY(-26px)"
-      : kind === "flip"
-        ? "opacity:0;transform:scaleX(0.1)"
-        : kind === "fade"
-          ? "opacity:0"
-          : "opacity:0;transform:scale(0.2)";
-    css += "@keyframes b" + b + "{0%," + pct(s) + "{" + hidden + "}" + pct(e) + "{opacity:1;transform:none}" +
-      pct(c) + "{opacity:1;transform:none}" + pct(Math.min(c + 0.035, CLEAR_END + 0.02)) + ",100%{" + hidden + "}}";
-    css += ".b" + b + "{animation:b" + b + " " + LOOP + "s ease-out infinite both;transform-box:fill-box;transform-origin:center}";
+    const peak = 0.08 + t * 0.62;
+    css += "@keyframes b" + b + "{0%," + pct(Math.max(0, peak - 0.06)) + "{filter:none}" + pct(peak) + "{filter:brightness(1.45)}" +
+      pct(peak + 0.06) + ",100%{filter:none}}";
+    css += ".b" + b + "{animation:b" + b + " " + LOOP + "s ease-in-out infinite}";
   }
-  css += "@media (prefers-reduced-motion:reduce){[class^=b],[class*=\" b\"],.sweep,.grow,.draw{animation:none!important}}";
+  css += "@media (prefers-reduced-motion:reduce){[class^=b],[class*=\" b\"],[class^=n],[class*=\" n\"],[class^=lg],.sweep{animation:none!important}}";
   return css;
 }
 
@@ -277,10 +270,12 @@ async function header(theme) {
   body += "<rect x=\"" + nx + "\" y=\"" + ny + "\" width=\"" + nw + "\" height=\"" + nh + "\" rx=\"14\" fill=\"" + t.tile + "\" stroke=\"" + t.border + "\"/>";
   const name = config.headerName.toUpperCase();
   const letters = [...name].map((ch) => PIXEL[ch] || PIXEL[" "]);
-  const cols = letters.length * 6 - 1;
+  // Clean 5x7 pixel letters with two empty columns between them.
+  const gap = 2;
+  const cols = letters.length * (5 + gap) - gap;
   const rows = 7;
-  const pitch = Math.min(30, Math.floor((nw - 80) / (cols + 8)), Math.floor((nh - 140) / (rows + 2)));
-  const gridCols = cols + 8;
+  const pitch = Math.min(32, Math.floor((nw - 80) / (cols + 6)), Math.floor((nh - 140) / (rows + 2)));
+  const gridCols = cols + 6;
   const gridRows = rows + 2;
   const gx = nx + (nw - gridCols * pitch) / 2;
   const gy = ny + 26;
@@ -289,7 +284,7 @@ async function header(theme) {
   letters.forEach((glyph, li) => {
     glyph.forEach((rowStr, ry) => {
       [...rowStr].forEach((c, rx) => {
-        if (c === "#") lit.add((ry + 1) + ":" + (li * 6 + rx + 4));
+        if (c === "#") lit.add((ry + 1) + ":" + (li * (5 + gap) + rx + 3));
       });
     });
   });
@@ -297,7 +292,8 @@ async function header(theme) {
   for (let y = 0; y < gridRows; y++) {
     for (let x = 0; x < gridCols; x++) {
       const r = rnd();
-      const shade = r < 0.55 ? 0 : r < 0.75 ? 1 : r < 0.88 ? 2 : r < 0.96 ? 3 : 4;
+      // Background stays in the dimmer greens so the red letters stand out.
+      const shade = r < 0.6 ? 0 : r < 0.82 ? 1 : r < 0.95 ? 2 : 3;
       const cx = gx + x * pitch, cy = gy + y * pitch;
       const isLit = lit.has(y + ":" + x);
       const frac = (x + y) / (gridCols + gridRows);
@@ -305,7 +301,8 @@ async function header(theme) {
       if (isLit) nameCells.push({ x: cx, y: cy, col: x });
     }
   }
-  // Name squares light up from left to right, on top of the random graph.
+  // Name squares are drawn in red on top of the green background and stay visible.
+  // They only pulse in brightness, one column after another.
   const maxCol = Math.max(...nameCells.map((c) => c.col));
   const minCol = Math.min(...nameCells.map((c) => c.col));
   let defs = "<defs><linearGradient id=\"sweep\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"0\"><stop offset=\"0\" stop-color=\"#FFFFFF\" stop-opacity=\"0\"/><stop offset=\"0.5\" stop-color=\"#FFFFFF\" stop-opacity=\"0.55\"/><stop offset=\"1\" stop-color=\"#FFFFFF\" stop-opacity=\"0\"/></linearGradient>" +
@@ -313,11 +310,11 @@ async function header(theme) {
   let nameCss = "";
   nameCells.forEach((c, i) => {
     const f = (c.col - minCol) / Math.max(1, maxCol - minCol);
-    const s = 0.20 + f * 0.16;
-    nameCss += "@keyframes n" + i + "{0%," + pct(s) + "{opacity:0;transform:scale(0.4)} " + pct(s + 0.04) + "{opacity:1;transform:none} " +
-      pct(CLEAR_START + 0.02) + "{opacity:1;transform:none} " + pct(CLEAR_END) + ",100%{opacity:0;transform:scale(0.4)}}" +
-      ".n" + i + "{animation:n" + i + " " + LOOP + "s ease-out infinite both;transform-box:fill-box;transform-origin:center}";
-    body += square(c.x, c.y, pitch - 4, t.scale[4], "n" + i, 4);
+    const peak = 0.20 + f * 0.16;
+    nameCss += "@keyframes n" + i + "{0%," + pct(peak - 0.05) + "{filter:none}" + pct(peak) + "{filter:brightness(1.35)}" +
+      pct(peak + 0.05) + ",100%{filter:none}}" +
+      ".n" + i + "{animation:n" + i + " " + LOOP + "s ease-in-out infinite}";
+    body += square(c.x, c.y, pitch - 4, t.name, "n" + i, 4);
   });
   nameCss += "@keyframes sweep{0%,36%{transform:translateX(-260px);opacity:0}40%{opacity:1}62%{opacity:1}66%,100%{transform:translateX(" + (gridCols * pitch + 40) + "px);opacity:0}}.sweep{animation:sweep " + LOOP + "s ease-in-out infinite}";
   body = defs + body;
@@ -347,8 +344,7 @@ async function about(theme) {
   const gx = 58;
   // Branch line draws down as the commits appear.
   const lineTop = top - 8, lineBottom = top + (entries.length - 1) * lineH + 8;
-  body += "<line class=\"draw\" x1=\"" + gx + "\" y1=\"" + lineTop + "\" x2=\"" + gx + "\" y2=\"" + lineBottom + "\" stroke=\"" + t.accent + "\" stroke-width=\"3\" stroke-linecap=\"round\"/>";
-  const drawCss = "@keyframes draw{0%{stroke-dashoffset:" + (lineBottom - lineTop) + "}28%{stroke-dashoffset:0}" + pct(CLEAR_START) + "{stroke-dashoffset:0}" + pct(CLEAR_END) + ",100%{stroke-dashoffset:" + (lineBottom - lineTop) + "}}.draw{stroke-dasharray:" + (lineBottom - lineTop) + ";animation:draw " + LOOP + "s ease-out infinite}";
+  body += "<line x1=\"" + gx + "\" y1=\"" + lineTop + "\" x2=\"" + gx + "\" y2=\"" + lineBottom + "\" stroke=\"" + t.accent + "\" stroke-width=\"3\" stroke-linecap=\"round\"/>";
   entries.forEach((entry, i) => {
     const y = top + i * lineH;
     const cls = bucket(i / Math.max(1, entries.length - 1));
@@ -368,7 +364,7 @@ async function about(theme) {
     body += "</g>";
   });
   const chars = entries.map((e) => e.message + e.date).join("") + "about git log --graph (HEAD -> main) 0123456789abcdef";
-  return svgDoc(W, H, theme, body, chars, "fade", "About: " + entries.map((e) => e.message).join("; "), drawCss);
+  return svgDoc(W, H, theme, body, chars, "fade", "About: " + entries.map((e) => e.message).join("; "));
 }
 
 // ---------- 3. stack ----------
@@ -544,8 +540,8 @@ async function streak(theme) {
   // Longest streak squares get an outline that appears day by day.
   let css = "";
   for (let b = 0; b <= 20; b++) {
-    const s = 0.34 + (b / 20) * 0.22;
-    css += "@keyframes lg" + b + "{0%," + pct(s) + "{opacity:0}" + pct(s + 0.02) + "{opacity:1}" + pct(CLEAR_START + 0.02) + "{opacity:1}" + pct(CLEAR_END) + ",100%{opacity:0}}.lg" + b + "{animation:lg" + b + " " + LOOP + "s ease-out infinite both}";
+    const peak = 0.36 + (b / 20) * 0.22;
+    css += "@keyframes lg" + b + "{0%," + pct(peak - 0.04) + "{filter:none}" + pct(peak) + "{filter:brightness(1.6)}" + pct(peak + 0.04) + ",100%{filter:none}}.lg" + b + "{animation:lg" + b + " " + LOOP + "s ease-in-out infinite}";
   }
 
   const sx = gx + weeks.length * cell + 50;
