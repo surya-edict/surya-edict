@@ -160,5 +160,55 @@
       "icon": "email",
       "url": "mailto:su123pratap@gmail.com"
     }
-  ]
+  ],
+  "theme": {
+    "dark": {
+      "card": "#0D1117",
+      "border": "#21262D",
+      "text": "#E6EDF3",
+      "muted": "#8B949E",
+      "tile": "#161B22",
+      "scale": [
+        "#161B22",
+        "#0E4429",
+        "#006D32",
+        "#26A641",
+        "#39D353"
+      ],
+      "accent": "#26A641",
+      "bright": "#39D353",
+      "languages": [
+        "#39D353",
+        "#26A641",
+        "#006D32",
+        "#0E4429",
+        "#7EE787",
+        "#6E7681"
+      ]
+    },
+    "light": {
+      "card": "#FFFFFF",
+      "border": "#D0D7DE",
+      "text": "#1F2328",
+      "muted": "#59636E",
+      "tile": "#F6F8FA",
+      "scale": [
+        "#EBEDF0",
+        "#9BE9A8",
+        "#40C463",
+        "#30A14E",
+        "#216E39"
+      ],
+      "accent": "#30A14E",
+      "bright": "#216E39",
+      "languages": [
+        "#216E39",
+        "#30A14E",
+        "#40C463",
+        "#9BE9A8",
+        "#1A7F37",
+        "#8C959F"
+      ]
+    }
+  }
 }

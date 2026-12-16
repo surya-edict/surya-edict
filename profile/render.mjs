@@ -53,16 +53,8 @@ function sampleData() {
 
 // ---------- themes ----------
 const themes = {
-  dark: {
-    card: "#140A0B", border: "#2E1A1C", text: "#FBF3EC", muted: "#A98F8B",
-    scale: ["#24100F", "#5A0D12", "#9A1218", "#E1141A", "#FF5A5E"],
-    accent: "#E1141A", bright: "#FF5A5E", tile: "#1D0E10",
-  },
-  light: {
-    card: "#FBF3EC", border: "#EAD3CC", text: "#1E0B0C", muted: "#7A5E5A",
-    scale: ["#F1E2DD", "#F7C6BF", "#F08A80", "#E1141A", "#9A0B10"],
-    accent: "#E1141A", bright: "#9A0B10", tile: "#F6EAE3",
-  },
+  dark: config.theme.dark,
+  light: config.theme.light,
 };
 
 // Contribution count to a 0..4 level, close to GitHub's own shading.
@@ -442,8 +434,6 @@ async function statsCard(theme) {
 }
 
 // ---------- 5. languages ----------
-const LANG_COLORS_DARK = ["#FF5A5E", "#E1141A", "#9A1218", "#C2410C", "#F08A80", "#7A5E5A"];
-const LANG_COLORS_LIGHT = ["#9A0B10", "#E1141A", "#F08A80", "#C2410C", "#F7C6BF", "#7A5E5A"];
 
 function languageShares() {
   const langs = stats.languages || [];
@@ -462,7 +452,7 @@ function languageShares() {
 async function languages(theme) {
   const t = themes[theme];
   const W = 630, H = 400;
-  const colors = theme === "dark" ? LANG_COLORS_DARK : LANG_COLORS_LIGHT;
+  const colors = t.languages;
   const shares = languageShares();
   let body = cardTitle(theme, "languages  per 100 squares");
   const cell = 27, size = 22;
