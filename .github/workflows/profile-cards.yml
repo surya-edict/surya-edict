@@ -1,0 +1,59 @@
+name: Profile cards
+
+on:
+  schedule:
+    # 01:30 UTC is 07:00 IST.
+    - cron: "30 1 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "profile/**"
+      - "!profile/cards/**"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/profile-cards.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: profile-cards
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Fetch GitHub data
+        run: node profile/fetch.mjs
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_USERNAME: surya-edict
+
+      - name: Render the cards
+        run: node profile/render.mjs
+
+      - name: Commit the cards if they changed
+        run: |
+          git config user.name "Surya Pratap Singh"
+          git config user.email "84668485+surya-edict@users.noreply.github.com"
+          git add profile/cards profile/portrait.json README.md
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+          else
+            git commit -m "chore: refresh profile cards"
+            git push origin HEAD:main
+          fi

@@ -1,0 +1,168 @@
+{
+  "username": "surya-edict",
+  "headerName": "SURYA",
+  "fullName": "Surya Pratap Singh",
+  "role": "Cloud and DevOps | ME CSE, Cloud Computing",
+  "location": "Noida, India",
+  "portrait": {
+    "crop": {
+      "left": 60,
+      "top": 0,
+      "width": 340,
+      "height": 340
+    },
+    "lowPercentile": 0.03,
+    "highPercentile": 0.97
+  },
+  "about": [
+    {
+      "message": "building ransom-rewind for S3",
+      "date": "this month"
+    },
+    {
+      "message": "learning cloud computing and applied cyber security in ME CSE",
+      "date": "this semester"
+    },
+    {
+      "message": "built MultiCloud-Watchtower for multi-cloud cost monitoring",
+      "date": "Apr 2026"
+    },
+    {
+      "message": "started with Terraform, Kubernetes and Jenkins projects",
+      "date": "2025"
+    }
+  ],
+  "stack": [
+    {
+      "name": "AWS",
+      "icon": "aws"
+    },
+    {
+      "name": "Docker",
+      "icon": "docker"
+    },
+    {
+      "name": "Kubernetes",
+      "icon": "kubernetes"
+    },
+    {
+      "name": "Terraform",
+      "icon": "terraform"
+    },
+    {
+      "name": "Ansible",
+      "icon": "ansible"
+    },
+    {
+      "name": "Jenkins",
+      "icon": "jenkins"
+    },
+    {
+      "name": "GitHub Actions",
+      "icon": "githubactions"
+    },
+    {
+      "name": "Argo CD",
+      "icon": "argo"
+    },
+    {
+      "name": "Prometheus",
+      "icon": "prometheus"
+    },
+    {
+      "name": "Grafana",
+      "icon": "grafana"
+    },
+    {
+      "name": "Python",
+      "icon": "python"
+    },
+    {
+      "name": "Linux",
+      "icon": "linux"
+    },
+    {
+      "name": "Git",
+      "icon": "git"
+    },
+    {
+      "name": "PostgreSQL",
+      "icon": "postgresql"
+    },
+    {
+      "name": "React",
+      "icon": "react"
+    },
+    {
+      "name": "TypeScript",
+      "icon": "typescript"
+    }
+  ],
+  "projects": [
+    {
+      "name": "MultiCloud-Watchtower",
+      "repo": "MultiCloud-Watchtower",
+      "url": "https://github.com/surya-edict/MultiCloud-Watchtower",
+      "description": "Collects AWS, Azure and GCP costs into InfluxDB and Grafana, with Slack alerts for spending spikes.",
+      "language": "Python",
+      "tags": [
+        "FinOps",
+        "Grafana",
+        "Docker"
+      ]
+    },
+    {
+      "name": "Netflix-Clone-DevOps",
+      "repo": "Netflix-Clone-DevOps",
+      "url": "https://github.com/surya-edict/Netflix-Clone-DevOps",
+      "description": "A Netflix-style React app built and scanned in Jenkins, packaged with Docker and deployed to Kubernetes.",
+      "language": "TypeScript",
+      "tags": [
+        "Jenkins",
+        "Docker",
+        "Kubernetes"
+      ]
+    },
+    {
+      "name": "Three-Tier Inventory System",
+      "repo": "Three-Tier-Inventory-Management-System-with-AIOps-Style-Alerts",
+      "url": "https://github.com/surya-edict/Three-Tier-Inventory-Management-System-with-AIOps-Style-Alerts",
+      "description": "An inventory app on AWS EKS, provisioned with Terraform and delivered through GitHub Actions and Argo CD.",
+      "language": "JavaScript",
+      "tags": [
+        "Terraform",
+        "Argo CD",
+        "EKS"
+      ]
+    },
+    {
+      "name": "ransom-rewind",
+      "repo": "ransom-rewind",
+      "url": "https://github.com/surya-edict/ransom-rewind",
+      "description": "Detects ransomware-style writes on S3, blocks the writer and rolls objects back to their last clean version.",
+      "language": "Python",
+      "tags": [
+        "AWS Lambda",
+        "DynamoDB",
+        "Security"
+      ]
+    }
+  ],
+  "links": [
+    {
+      "name": "GitHub",
+      "icon": "github",
+      "url": "https://github.com/surya-edict"
+    },
+    {
+      "name": "LinkedIn",
+      "icon": "linkedin",
+      "url": "https://www.linkedin.com/in/surya-edict"
+    },
+    {
+      "name": "Email",
+      "icon": "email",
+      "url": "mailto:su123pratap@gmail.com"
+    }
+  ]
+}
