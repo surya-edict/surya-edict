@@ -718,7 +718,7 @@ readme += "<div align=\"center\">\n\n";
 readme += picture("header", config.fullName + ", " + config.role + ", " + config.location, "100%") + "\n";
 readme += picture("about", "About: " + config.about.map((e) => e.message).join("; "), "100%") + "\n";
 readme += picture("stack", "Stack: " + config.stack.map((s) => s.name).join(", "), "100%") + "\n";
-readme += picture("stats", "GitHub stats: " + stats.commits + " commits, " + stats.pullRequests + " pull requests, " + stats.issues + " issues, " + stats.stars + " stars, " + stats.repos + " repositories", "49%") + "\n";
+readme += picture("stats", "GitHub stats: " + stats.commits + " commits, " + stats.pullRequests + (stats.pullRequests === 1 ? " pull request, " : " pull requests, ") + stats.issues + " issues, " + stats.stars + " stars, " + stats.repos + " repositories", "49%") + "\n";
 readme += picture("languages", "Languages used across public repositories", "49%") + "\n";
 readme += picture("streak", "Contribution graph for the last year: " + info.total + " contributions, longest streak " + info.longest.len + " days", "100%") + "\n";
 readme += picture("projects", "Projects", "100%") + "\n";
