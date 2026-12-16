@@ -3,17 +3,7 @@
   "headerName": "SURYA",
   "fullName": "Surya Pratap Singh",
   "role": "Cloud and DevOps | ME CSE, Cloud Computing",
-  "location": "Noida, India",
-  "portrait": {
-    "crop": {
-      "left": 60,
-      "top": 0,
-      "width": 340,
-      "height": 340
-    },
-    "lowPercentile": 0.03,
-    "highPercentile": 0.97
-  },
+  "location": "Chandigarh, India",
   "about": [
     {
       "message": "building ransom-rewind for S3",
@@ -98,6 +88,12 @@
       "icon": "typescript"
     }
   ],
+  "certification": {
+    "title": "AWS Certified",
+    "subtitle": "Solutions Architect Associate",
+    "issuer": "Verify on Credly",
+    "url": "https://www.credly.com/badges/b80728fb-0983-459f-a94f-361ba644340b/public_url"
+  },
   "projects": [
     {
       "name": "MultiCloud-Watchtower",

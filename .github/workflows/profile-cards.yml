@@ -50,7 +50,7 @@ jobs:
         run: |
           git config user.name "Surya Pratap Singh"
           git config user.email "84668485+surya-edict@users.noreply.github.com"
-          git add profile/cards profile/portrait.json README.md
+          git add profile/cards README.md
           if git diff --cached --quiet; then
             echo "No changes to commit."
           else

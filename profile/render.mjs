@@ -4,7 +4,6 @@ import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile, access } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import sharp from "sharp";
 import subsetFont from "subset-font";
 import * as simpleIcons from "simple-icons";
 
@@ -57,13 +56,11 @@ const themes = {
   dark: {
     card: "#140A0B", border: "#2E1A1C", text: "#FBF3EC", muted: "#A98F8B",
     scale: ["#24100F", "#5A0D12", "#9A1218", "#E1141A", "#FF5A5E"],
-    portrait: ["#24100F", "#3A0C10", "#5A0D12", "#7E1015", "#9A1218", "#E1141A", "#FF5A5E"],
     accent: "#E1141A", bright: "#FF5A5E", tile: "#1D0E10",
   },
   light: {
     card: "#FBF3EC", border: "#EAD3CC", text: "#1E0B0C", muted: "#7A5E5A",
     scale: ["#F1E2DD", "#F7C6BF", "#F08A80", "#E1141A", "#9A0B10"],
-    portrait: ["#F1E2DD", "#F8D6D0", "#F7C6BF", "#F3A9A0", "#F08A80", "#E1141A", "#9A0B10"],
     accent: "#E1141A", bright: "#9A0B10", tile: "#F6EAE3",
   },
 };
@@ -210,35 +207,6 @@ function shortHash(value) {
   return createHash("sha1").update(value).digest("hex").slice(0, 7);
 }
 
-// ---------- portrait ----------
-async function portraitGrid() {
-  const N = 40;
-  const avatar = join(here, "avatar.jpg");
-  if (await exists(avatar)) {
-    const crop = config.portrait?.crop;
-    let img = sharp(avatar);
-    if (crop) img = img.extract(crop);
-    const { data } = await img.resize(N, N, { kernel: "lanczos3", fit: "fill" }).greyscale().raw().toBuffer({ resolveWithObject: true });
-    const lum = Array.from(data);
-    const sorted = [...lum].sort((a, b) => a - b);
-    const lo = sorted[Math.floor(sorted.length * (config.portrait?.lowPercentile ?? 0.03))];
-    const hi = sorted[Math.floor(sorted.length * (config.portrait?.highPercentile ?? 0.97))];
-    const grid = [];
-    for (let y = 0; y < N; y++) {
-      const row = [];
-      for (let x = 0; x < N; x++) {
-        const v = Math.max(0, Math.min(1, (lum[y * N + x] - lo) / (hi - lo || 1)));
-        row.push(Math.round((1 - v) * 6));
-      }
-      grid.push(row);
-    }
-    return grid;
-  }
-  const saved = join(here, "portrait.json");
-  if (await exists(saved)) return JSON.parse(await readFile(saved, "utf8"));
-  return Array.from({ length: N }, () => Array(N).fill(0));
-}
-
 // ---------- pixel font, 5x7 ----------
 const PIXEL = {
   A: [".###.", "#...#", "#...#", "#####", "#...#", "#...#", "#...#"],
@@ -310,40 +278,26 @@ function iconColor(name, theme) {
 async function header(theme) {
   const t = themes[theme];
   const W = 1280, H = 420;
-  const grid = await portraitGrid();
   let body = "";
-  // Portrait panel
-  const px = 30, py = 30, panel = 360;
-  body += "<rect x=\"" + px + "\" y=\"" + py + "\" width=\"" + panel + "\" height=\"" + panel + "\" rx=\"14\" fill=\"" + t.tile + "\" stroke=\"" + t.border + "\"/>";
-  const cell = 8.2, gap = 0.6;
-  const size = cell - gap;
-  const ox = px + (panel - 40 * cell) / 2, oy = py + (panel - 40 * cell) / 2;
-  for (let y = 0; y < 40; y++) {
-    for (let x = 0; x < 40; x++) {
-      const s = grid[y][x];
-      const frac = (x + y) / 78;
-      body += square(ox + x * cell, oy + y * cell, size, t.portrait[s], bucket(frac), 1.6);
-    }
-  }
 
-  // Name panel
-  const nx = 420, ny = 30, nw = 830, nh = 360;
+  // Name panel, centred across the full card
+  const nx = 30, ny = 30, nw = W - 60, nh = 360;
   body += "<rect x=\"" + nx + "\" y=\"" + ny + "\" width=\"" + nw + "\" height=\"" + nh + "\" rx=\"14\" fill=\"" + t.tile + "\" stroke=\"" + t.border + "\"/>";
   const name = config.headerName.toUpperCase();
   const letters = [...name].map((ch) => PIXEL[ch] || PIXEL[" "]);
   const cols = letters.length * 6 - 1;
   const rows = 7;
-  const pitch = Math.min(30, Math.floor((nw - 80) / (cols + 4)), Math.floor((nh - 150) / (rows + 2)));
-  const gridCols = cols + 4;
+  const pitch = Math.min(30, Math.floor((nw - 80) / (cols + 8)), Math.floor((nh - 140) / (rows + 2)));
+  const gridCols = cols + 8;
   const gridRows = rows + 2;
   const gx = nx + (nw - gridCols * pitch) / 2;
-  const gy = ny + 34;
+  const gy = ny + 26;
   const rnd = mulberry32(20261216);
   const lit = new Set();
   letters.forEach((glyph, li) => {
     glyph.forEach((rowStr, ry) => {
       [...rowStr].forEach((c, rx) => {
-        if (c === "#") lit.add((ry + 1) + ":" + (li * 6 + rx + 2));
+        if (c === "#") lit.add((ry + 1) + ":" + (li * 6 + rx + 4));
       });
     });
   });
@@ -377,13 +331,15 @@ async function header(theme) {
   body = defs + body;
   body += "<g clip-path=\"url(#nameclip)\"><rect class=\"sweep\" x=\"" + (gx - 120) + "\" y=\"" + gy + "\" width=\"220\" height=\"" + gridRows * pitch + "\" fill=\"url(#sweep)\" transform=\"skewX(-12)\"/></g>";
 
-  // Role and location
-  const ty = gy + gridRows * pitch + 44;
-  body += text(nx + 44, ty, config.role, { size: 24, fill: t.text, cls: bucket(0.8) });
-  body += square(nx + 44, ty + 22, 12, t.accent, bucket(0.9), 3);
-  body += text(nx + 66, ty + 34, config.location, { size: 20, fill: t.muted, cls: bucket(0.9) });
+  // Role and location, centred under the name
+  const ty = gy + gridRows * pitch + 40;
+  body += text(W / 2, ty, config.role, { size: 24, fill: t.text, anchor: "middle", cls: bucket(0.8) });
+  const locW = config.location.length * 12;
+  const lx = W / 2 - (locW + 22) / 2;
+  body += square(lx, ty + 20, 12, t.accent, bucket(0.9), 3);
+  body += text(lx + 22, ty + 32, config.location, { size: 20, fill: t.muted, cls: bucket(0.9) });
 
-  const chars = config.role + config.location + "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 ,.-";
+  const chars = config.role + config.location + "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 ,.|-";
   return svgDoc(W, H, theme, body, chars, "pop", config.fullName + ", " + config.role + ", " + config.location, nameCss);
 }
 
@@ -668,6 +624,25 @@ async function linkButton(theme, link, index) {
   return svgDoc(W, H, theme, body, link.name, "fade", link.name);
 }
 
+// ---------- certification ----------
+async function certification(theme) {
+  const t = themes[theme];
+  const c = config.certification;
+  const W = 1280, H = 120;
+  let body = "";
+  // A short run of squares on the left, like a contribution row.
+  const cell = 22, size = 18;
+  for (let i = 0; i < 5; i++) {
+    body += square(40 + i * cell, 51, size, t.scale[Math.min(4, i)], bucket(i / 8), 4);
+  }
+  body += "<g transform=\"translate(180 32) scale(" + (56 / 24) + ")\" class=\"" + bucket(0.5) + "\">" + iconMarkup("aws", iconColor("aws", theme)) + "</g>";
+  body += text(262, 58, c.title, { size: 26, fill: t.text, weight: 700, cls: bucket(0.6) });
+  body += text(262, 90, c.subtitle, { size: 18, fill: t.muted, cls: bucket(0.7) });
+  body += text(W - 40, 70, c.issuer, { size: 20, fill: t.bright, anchor: "end", cls: bucket(0.9) });
+  const chars = c.title + c.subtitle + c.issuer;
+  return svgDoc(W, H, theme, body, chars, "pop", c.title + ", " + c.subtitle);
+}
+
 // ---------- 9. footer ----------
 async function footer(theme) {
   const t = themes[theme];
@@ -684,9 +659,6 @@ async function footer(theme) {
 
 // ---------- write ----------
 await mkdir(cardsDir, { recursive: true });
-const grid = await portraitGrid();
-await writeFile(join(here, "portrait.json"), JSON.stringify(grid) + "\n");
-
 const outputs = {};
 for (const theme of ["dark", "light"]) {
   outputs["header-" + theme] = await header(theme);
@@ -698,6 +670,7 @@ for (const theme of ["dark", "light"]) {
   outputs["projects-" + theme] = await projectsHeading(theme);
   for (let i = 0; i < config.projects.length; i++) outputs["project-" + (i + 1) + "-" + theme] = await project(theme, config.projects[i], i);
   for (let i = 0; i < config.links.length; i++) outputs["link-" + (i + 1) + "-" + theme] = await linkButton(theme, config.links[i], i);
+  if (config.certification) outputs["certification-" + theme] = await certification(theme);
   outputs["footer-" + theme] = await footer(theme);
 }
 for (const [name, svg] of Object.entries(outputs)) {
@@ -718,6 +691,9 @@ readme += "<div align=\"center\">\n\n";
 readme += picture("header", config.fullName + ", " + config.role + ", " + config.location, "100%") + "\n";
 readme += picture("about", "About: " + config.about.map((e) => e.message).join("; "), "100%") + "\n";
 readme += picture("stack", "Stack: " + config.stack.map((s) => s.name).join(", "), "100%") + "\n";
+if (config.certification) {
+  readme += "<a href=\"" + config.certification.url + "\">" + picture("certification", config.certification.title + ", " + config.certification.subtitle, "100%") + "</a>\n";
+}
 readme += picture("stats", "GitHub stats: " + stats.commits + " commits, " + stats.pullRequests + (stats.pullRequests === 1 ? " pull request, " : " pull requests, ") + stats.issues + " issues, " + stats.stars + " stars, " + stats.repos + " repositories", "49%") + "\n";
 readme += picture("languages", "Languages used across public repositories", "49%") + "\n";
 readme += picture("streak", "Contribution graph for the last year: " + info.total + " contributions, longest streak " + info.longest.len + " days", "100%") + "\n";
