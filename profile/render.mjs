@@ -562,52 +562,98 @@ async function streak(theme) {
 }
 
 // ---------- 7. projects ----------
-const LANG_DOT = { Python: "#3572A5", TypeScript: "#3178C6", JavaScript: "#F1E05A", Go: "#00ADD8", HCL: "#844FBA", Shell: "#89E051" };
+
+// ---------- 7. projects as heatmap rows ----------
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+function fmtDay(d) { return MONTHS[d.getUTCMonth()] + " " + d.getUTCDate(); }
+const textWidth = (value, size) => String(value).length * size * 0.6;
+
+// Commit activity for each project repo, fetched daily by profile/fetch.mjs.
+const projectCommits = stats.projectCommits || {};
+function projectActivity(p) {
+  const dates = (projectCommits[p.repo] || []).map((d) => new Date(d));
+  return {
+    dates,
+    count: dates.length,
+    last: dates.length ? new Date(Math.max(...dates)) : null,
+  };
+}
+
+// Daily commit counts for the 12 weeks ending on the Saturday of the current week (UTC).
+const HEAT_DAYS = 12 * 7;
+function heatEnd() {
+  const now = new Date();
+  const day = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+  day.setUTCDate(day.getUTCDate() + ((6 - day.getUTCDay() + 7) % 7));
+  return day;
+}
+function dailyGrid(dates, end) {
+  const counts = new Array(HEAT_DAYS).fill(0);
+  for (const d of dates) {
+    const k = Math.floor((end.getTime() - Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate())) / 86400000);
+    if (k >= 0 && k < HEAT_DAYS) counts[HEAT_DAYS - 1 - k]++;
+  }
+  return counts;
+}
+// Daily commit count to a 0..4 shade.
+function heatLevel(n) {
+  if (n <= 0) return 0;
+  if (n <= 1) return 1;
+  if (n <= 3) return 2;
+  if (n <= 5) return 3;
+  return 4;
+}
+// A gentle brightness pulse on top of finished content; nothing starts hidden.
+const PULSE_CSS = "@keyframes pl{0%,84%,100%{filter:none}90%{filter:brightness(1.6)}}.pl{animation:pl 9s ease-in-out infinite}" +
+  "@media (prefers-reduced-motion:reduce){.pl{animation:none!important}}";
+function pulseDelay(seconds) { return " style=\"animation-delay:" + (-seconds).toFixed(2) + "s\""; }
 
 async function projectsHeading(theme) {
   const t = themes[theme];
-  const W = 1280, H = 76;
-  const body = cardTitle(theme, "projects  ls ~/projects", 36, 48);
-  return svgDoc(W, H, theme, body, "projects ls ~/projects", "fade", "Projects");
+  const W = 1280, H = 88;
+  let body = text(40, 54, "projects", { size: 24, fill: t.text, weight: 700 }) +
+    text(40 + textWidth("projects", 24) + 16, 54, "commits per day, last 12 weeks", { size: 18, fill: t.muted });
+  const lx = W - 40 - (5 * 20) - textWidth("More", 15) - 8;
+  body += text(lx - 8, 54, "Less", { size: 15, fill: t.muted, anchor: "end" });
+  for (let k = 0; k < 5; k++) body += square(lx + k * 20, 40, 15, t.scale[k], "", 3);
+  body += text(lx + 5 * 20 + 4, 54, "More", { size: 15, fill: t.muted });
+  return svgDoc(W, H, theme, body, "projects commits per day, last 12 weeks Less More", "pop", "Projects, commits per day over the last 12 weeks");
 }
 
 async function project(theme, p, index) {
   const t = themes[theme];
-  const W = 630, H = 230;
-  let body = "<g class=\"" + bucket(0.1) + "\">";
-  body += square(36, 34, 16, t.accent, "", 4);
-  body += text(66, 49, p.name, { size: 26, fill: t.text, weight: 700 });
-  body += "</g>";
-  const lines = wrap(p.description, 52).slice(0, 3);
-  lines.forEach((line, i) => {
-    body += text(36, 96 + i * 30, line, { size: 19, fill: t.muted, cls: bucket(0.3 + i * 0.1) });
-  });
-  const y = H - 38;
-  body += "<g class=\"" + bucket(0.7) + "\">";
-  body += "<circle cx=\"45\" cy=\"" + (y - 6) + "\" r=\"8\" fill=\"" + (LANG_DOT[p.language] || t.accent) + "\"/>";
-  body += text(62, y, p.language, { size: 17, fill: t.text });
-  let x = 62 + p.language.length * 10.3 + 28;
-  for (const tag of p.tags || []) {
-    const w = tag.length * 9.4 + 22;
-    body += "<rect x=\"" + x + "\" y=\"" + (y - 22) + "\" width=\"" + w + "\" height=\"30\" rx=\"8\" fill=\"" + t.tile + "\" stroke=\"" + t.border + "\"/>";
-    body += text(x + w / 2, y, tag, { size: 15, fill: t.muted, anchor: "middle" });
-    x += w + 10;
+  const W = 1280, H = 150, pitch = 17, size = 13;
+  const act = projectActivity(p);
+  const counts = dailyGrid(act.dates, heatEnd());
+  const gw = 12 * pitch;
+  const gx = W - 40 - gw, gy = 24;
+  let body = "";
+  for (let w = 0; w < 12; w++) {
+    for (let d = 0; d < 7; d++) {
+      const n = counts[w * 7 + d];
+      const cell = square(gx + w * pitch, gy + d * pitch, size, t.scale[heatLevel(n)], n ? "pl" : "", 3);
+      body += n ? cell.replace("/>", pulseDelay((w * 7 + d) * 0.09) + "/>") : cell;
+    }
   }
-  body += "</g>";
-  const chars = p.name + p.description + p.language + (p.tags || []).join("");
-  return svgDoc(W, H, theme, body, chars, "fade", p.name + ": " + p.description);
+  body += text(40, 54, p.name, { size: 26, fill: t.text, weight: 700 });
+  if (p.status) body += text(40 + textWidth(p.name, 26) + 16, 54, p.status, { size: 16, fill: t.bright });
+  body += text(40, 90, p.summary || p.description, { size: 19, fill: t.muted });
+  body += text(40, 124, (p.stack || []).join("  "), { size: 16, fill: t.text });
+  body += text(gx - 28, 54, String(act.count), { size: 30, fill: t.bright, weight: 700, anchor: "end" });
+  body += text(gx - 28, 80, act.count === 1 ? "commit" : "commits", { size: 15, fill: t.muted, anchor: "end" });
+  if (act.last) body += text(gx - 28, 124, "last " + fmtDay(act.last), { size: 15, fill: t.muted, anchor: "end" });
+  const chars = p.name + (p.status || "") + (p.summary || p.description) + (p.stack || []).join("") + "commits last " + MONTHS.join("") + "0123456789";
+  return svgDoc(W, H, theme, body, chars, "pop", p.name + ": " + p.description, PULSE_CSS);
 }
 
 // ---------- 8. links ----------
 async function linkButton(theme, link, index) {
   const t = themes[theme];
-  const W = 300, H = 84;
-  let body = "<g class=\"" + bucket(0.2) + "\">";
-  const iconSize = 34;
-  body += "<g transform=\"translate(34 " + (H - iconSize) / 2 + ") scale(" + iconSize / 24 + ")\">" + iconMarkup(link.icon, iconColor(link.icon, theme)) + "</g>";
-  body += text(88, H / 2 + 9, link.name, { size: 24, fill: t.text, weight: 700 });
-  body += "</g>";
-  return svgDoc(W, H, theme, body, link.name, "fade", link.name);
+  const S = 72;
+  const color = link.icon === "linkedin" ? "#0A66C2" : t.accent;
+  const body = "<g transform=\"translate(" + (S / 2 - 15) + " " + (S / 2 - 15) + ") scale(1.25)\">" + iconMarkup(link.icon, color) + "</g>";
+  const doc = await svgDoc(S, S, theme, body, link.name, "pop", link.name);
+  return doc.replace("rx=\"18\" fill=\"" + t.card + "\"", "rx=\"12\" fill=\"" + t.card + "\"");
 }
 
 // ---------- certification ----------
@@ -629,20 +675,6 @@ async function certification(theme) {
   return svgDoc(W, H, theme, body, chars, "pop", c.title + ", " + c.subtitle);
 }
 
-// ---------- 9. footer ----------
-async function footer(theme) {
-  const t = themes[theme];
-  const W = 1280, H = 120;
-  let body = text(40, 70, "$ git push origin main", { size: 24, fill: t.text, cls: bucket(0) });
-  const n = 28, cell = 14, size = 11;
-  const bx = 470;
-  for (let i = 0; i < n; i++) {
-    body += square(bx + i * cell, 54, size, t.scale[1 + Math.min(3, Math.floor(i / (n / 4)))], bucket(0.1 + (i / n) * 0.75), 2.5);
-  }
-  body += text(W - 40, 70, "Everything up-to-date", { size: 24, fill: t.bright, anchor: "end", cls: bucket(0.95) });
-  return svgDoc(W, H, theme, body, "$ git push origin main Everything up-to-date", "pop", "git push origin main. Everything up-to-date.");
-}
-
 // ---------- write ----------
 await mkdir(cardsDir, { recursive: true });
 const outputs = {};
@@ -657,7 +689,6 @@ for (const theme of ["dark", "light"]) {
   for (let i = 0; i < config.projects.length; i++) outputs["project-" + (i + 1) + "-" + theme] = await project(theme, config.projects[i], i);
   for (let i = 0; i < config.links.length; i++) outputs["link-" + (i + 1) + "-" + theme] = await linkButton(theme, config.links[i], i);
   if (config.certification) outputs["certification-" + theme] = await certification(theme);
-  outputs["footer-" + theme] = await footer(theme);
 }
 for (const [name, svg] of Object.entries(outputs)) {
   await writeFile(join(cardsDir, name + ".svg"), svg + "\n");
@@ -683,16 +714,14 @@ if (config.certification) {
 readme += picture("stats", "GitHub stats: " + stats.commits + " commits, " + stats.pullRequests + (stats.pullRequests === 1 ? " pull request, " : " pull requests, ") + stats.issues + " issues, " + stats.stars + " stars, " + stats.repos + " repositories", "49%") + "\n";
 readme += picture("languages", "Languages used across public repositories", "49%") + "\n";
 readme += picture("streak", "Contribution graph for the last year: " + info.total + " contributions, longest streak " + info.longest.len + " days", "100%") + "\n";
-readme += picture("projects", "Projects", "100%") + "\n";
+readme += picture("projects", "Projects, commits per day over the last 12 weeks", "100%") + "\n";
 config.projects.forEach((p, i) => {
-  readme += "<a href=\"" + p.url + "\">" + picture("project-" + (i + 1), p.name + ": " + p.description, "49%") + "</a>\n";
+  readme += "<a href=\"" + p.url + "\">" + picture("project-" + (i + 1), p.name + ": " + p.description, "100%") + "</a>\n";
 });
 readme += "\n";
-const linkWidth = config.links.length >= 4 ? "23%" : Math.floor(96 / config.links.length) + "%";
 config.links.forEach((l, i) => {
-  readme += "<a href=\"" + l.url + "\">" + picture("link-" + (i + 1), l.name, linkWidth) + "</a>\n";
+  readme += "<a href=\"" + l.url + "\">" + picture("link-" + (i + 1), l.name, "48") + "</a>\n";
 });
-readme += picture("footer", "git push origin main. Everything up-to-date.", "100%") + "\n\n";
 readme += "</div>\n";
 await writeFile(join(root, "README.md"), readme);
 

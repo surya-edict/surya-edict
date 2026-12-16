@@ -100,9 +100,11 @@
       "repo": "MultiCloud-Watchtower",
       "url": "https://github.com/surya-edict/MultiCloud-Watchtower",
       "description": "Collects AWS, Azure and GCP costs into InfluxDB and Grafana, with Slack alerts for spending spikes.",
-      "language": "Python",
-      "tags": [
-        "FinOps",
+      "summary": "AWS, Azure and GCP spend in one Grafana view",
+      "stack": [
+        "Python",
+        "InfluxDB",
+        "Redis",
         "Grafana",
         "Docker"
       ]
@@ -112,10 +114,13 @@
       "repo": "Netflix-Clone-DevOps",
       "url": "https://github.com/surya-edict/Netflix-Clone-DevOps",
       "description": "A Netflix-style React app built and scanned in Jenkins, packaged with Docker and deployed to Kubernetes.",
-      "language": "TypeScript",
-      "tags": [
+      "summary": "React app through a Jenkins DevSecOps pipeline",
+      "stack": [
+        "React",
+        "TypeScript",
         "Jenkins",
-        "Docker",
+        "SonarQube",
+        "Trivy",
         "Kubernetes"
       ]
     },
@@ -124,8 +129,11 @@
       "repo": "Three-Tier-Inventory-Management-System-with-AIOps-Style-Alerts",
       "url": "https://github.com/surya-edict/Three-Tier-Inventory-Management-System-with-AIOps-Style-Alerts",
       "description": "An inventory app on AWS EKS, provisioned with Terraform and delivered through GitHub Actions and Argo CD.",
-      "language": "JavaScript",
-      "tags": [
+      "summary": "React + FastAPI on EKS, shipped by Argo CD",
+      "stack": [
+        "React",
+        "FastAPI",
+        "PostgreSQL",
         "Terraform",
         "Argo CD",
         "EKS"
@@ -136,12 +144,15 @@
       "repo": "ransom-rewind",
       "url": "https://github.com/surya-edict/ransom-rewind",
       "description": "Detects ransomware-style writes on S3, blocks the writer and rolls objects back to their last clean version.",
-      "language": "Python",
-      "tags": [
-        "AWS Lambda",
+      "summary": "S3 ransomware detection and rollback",
+      "stack": [
+        "Python",
+        "Lambda",
+        "EventBridge",
         "DynamoDB",
-        "Security"
-      ]
+        "LocalStack"
+      ],
+      "status": "in progress"
     }
   ],
   "links": [
